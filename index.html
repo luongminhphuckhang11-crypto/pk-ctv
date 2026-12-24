@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phúc Khang Shop — Cổng CTV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    body{background:radial-gradient(circle at top right,#0f172a,#020617 65%);color:#e2e8f0;font-family:system-ui,sans-serif}
+    .glass{background:rgba(15,23,42,.8);backdrop-filter:blur(10px);border:1px solid rgba(45,212,191,.18)}
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Đăng nhập -->
+  <div id="authOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4">
+    <form id="loginForm" class="glass w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <h2 class="text-center text-lg font-bold text-white">Đăng Nhập CTV</h2>
+      <input id="loginUser" required placeholder="Tài khoản (ctv / admin2)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+      <input id="loginPass" type="password" required placeholder="Mật khẩu (123456)" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+      <p id="loginError" class="hidden text-center text-xs text-rose-400">Sai tài khoản hoặc mật khẩu!</p>
+      <button class="w-full rounded-xl bg-teal-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-teal-400">Đăng nhập</button>
+    </form>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg"></div>
+
+  <!-- Header -->
+  <header class="glass sticky top-0 z-30 border-b border-slate-800">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-400 font-black text-slate-950">PK</div>
+        <div>
+          <h1 class="text-base font-bold text-white">Phúc Khang Shop</h1>
+          <p class="text-[11px] text-teal-400">Cổng CTV Bán Key</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5">DT: <b id="headerRevenue" class="text-emerald-400">0₫</b></div>
+        <div class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5">Key: <b id="statSold" class="text-teal-400">0</b></div>
+        <button id="openPassModalBtn" class="rounded-lg bg-slate-800 px-3 py-1.5 text-teal-300 hover:bg-slate-700">Đổi MK</button>
+        <button id="logoutBtn" class="rounded-lg bg-slate-800 px-3 py-1.5 text-rose-300 hover:bg-slate-700">Thoát</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 space-y-6">
+    <!-- 3 gói key -->
+    <div id="pricingGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+    <!-- Đơn + QR + Key -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4">
+        <h3 class="font-bold text-white">Tạo Đơn Xuất Key</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400">Gói (1 giờ/1 ngày/30 ngày)</label>
+            <input id="packageInput" list="packageList" value="1 giờ" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+            <datalist id="packageList"><option value="1 giờ"><option value="1 ngày"><option value="30 ngày"></datalist>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Số lượng</label>
+            <input id="qtyInput" type="number" min="1" max="50" value="1" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="pkg-chip rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-teal-300" data-pkg="1h">1 giờ</button>
+          <button type="button" class="pkg-chip rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-teal-300" data-pkg="1d">1 ngày</button>
+          <button type="button" class="pkg-chip rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-teal-300" data-pkg="30d">30 ngày</button>
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-xs text-slate-400">Tiền tố key</label>
+          <input id="prefixInput" value="PK1H-" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 font-mono text-sm text-teal-300" />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="prefix-chip rounded-lg bg-slate-800 px-2 py-1 font-mono text-[11px]" data-prefix="PK-">PK-</button>
+            <button type="button" class="prefix-chip rounded-lg bg-slate-800 px-2 py-1 font-mono text-[11px]" data-prefix="ADMINKHANG-">ADMINKHANG-</button>
+            <button type="button" class="prefix-chip rounded-lg bg-slate-800 px-2 py-1 font-mono text-[11px]" data-prefix="VIP-">VIP-</button>
+            <button type="button" class="prefix-chip rounded-lg bg-slate-800 px-2 py-1 font-mono text-[11px]" data-prefix="CTV-">CTV-</button>
+          </div>
+        </div>
+        <input id="buyerInput" placeholder="Tên khách / Zalo" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+        <div class="flex items-center justify-between rounded-xl bg-slate-900 border border-slate-800 p-3.5">
+          <div><div class="text-xs text-slate-400">Tổng</div><div id="totalPrice" class="text-xl font-extrabold text-teal-400">500₫</div></div>
+          <button id="buyBtn" class="rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-teal-400">Xuất Key</button>
+        </div>
+      </div>
+
+      <!-- QR MB Bank -->
+      <div class="lg:col-span-4 glass rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-white text-sm">QR MB Bank</h3>
+          <div class="flex gap-1.5 text-[11px]">
+            <button id="zoomQrBtn" class="rounded bg-teal-500/20 px-2 py-1 text-teal-300">Phóng to</button>
+            <button id="toggleQrModeBtn" class="rounded bg-slate-800 px-2 py-1 text-teal-300">Ảnh tĩnh</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-2.5 flex justify-center">
+          <img id="qrImage" alt="QR MB Bank" class="h-48 w-48 object-contain" onerror="this.onerror=null;this.src='./qr-mb.jpg';" />
+        </div>
+        <div class="rounded-xl bg-slate-900 border border-slate-800 p-3 text-xs space-y-1.5">
+          <div class="flex justify-between"><span>STK:</span><b class="font-mono text-teal-400"><span onclick="copyText('0827271149','Đã copy STK!')" class="cursor-pointer">0827271149</span></b></div>
+          <div class="flex justify-between"><span>Chủ TK:</span><b>LUONG MINH PHUC KHANG</b></div>
+          <div class="flex justify-between"><span>Tiền:</span><b id="qrAmountText" class="text-emerald-400">500₫</b></div>
+          <div class="flex justify-between"><span>Nội dung:</span><b id="qrMemoText" onclick="copyText(this.textContent,'Đã copy nội dung CK!')" class="cursor-pointer font-mono text-amber-300">PK CTV 1H x1</b></div>
+        </div>
+      </div>
+
+      <!-- Key vừa xuất -->
+      <div class="lg:col-span-3 glass rounded-2xl p-5 flex flex-col justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-white text-sm mb-2">Key Vừa Xuất</h3>
+          <div id="latestKeyBox" class="min-h-[200px] rounded-xl bg-slate-950 border border-dashed border-slate-700 p-3 font-mono text-xs text-teal-300 whitespace-pre-wrap break-all">Chưa có đơn.</div>
+        </div>
+        <div class="space-y-2 text-xs">
+          <button id="copyLatestBtn" class="w-full rounded-xl bg-teal-500/15 border border-teal-500/40 py-2 font-semibold text-teal-300">Copy Key</button>
+          <button id="copyTemplateBtn" class="w-full rounded-xl bg-slate-800 py-2 font-semibold text-slate-200">Copy Mẫu Zalo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lịch sử -->
+    <section class="glass rounded-2xl p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-bold text-white">Lịch Sử Đơn</h3>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <input id="searchOrderInput" placeholder="Tìm..." class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-white" />
+          <button id="exportJsonBtn" class="rounded-lg bg-slate-800 px-3 py-1.5">Xuất JSON</button>
+          <button id="clearHistoryBtn" class="rounded-lg bg-rose-500/20 px-3 py-1.5 text-rose-300">Xóa</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 text-slate-400">
+            <tr><th class="py-2 pr-3">Thời gian</th><th class="py-2 pr-3">Khách</th><th class="py-2 pr-3">Gói</th><th class="py-2 pr-3">Prefix</th><th class="py-2 pr-3">SL</th><th class="py-2 pr-3">Tiền</th><th class="py-2 pr-3">Key</th><th class="py-2 text-right">Copy</th></tr>
+          </thead>
+          <tbody id="orderTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal QR -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-4">
+    <div class="glass w-full max-w-sm rounded-2xl p-5 space-y-3 text-center">
+      <div class="flex justify-between text-sm font-bold text-white"><span>QR MB Bank</span><button id="closeQrModalBtn" class="text-xs text-slate-300">Đóng</button></div>
+      <div class="bg-white rounded-xl p-3 flex justify-center"><img id="qrModalImg" class="h-64 w-64 object-contain" /></div>
+      <p id="qrModalMeta" class="font-mono text-xs text-teal-300"></p>
+    </div>
+  </div>
+
+  <!-- Modal Đổi MK -->
+  <div id="passModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-4">
+    <form id="passForm" class="glass w-full max-w-sm rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between text-sm font-bold text-white"><span>Đổi Mật Khẩu</span><button type="button" id="closePassModalBtn" class="text-xs text-slate-300">Đóng</button></div>
+      <input id="oldPassInput" type="password" required placeholder="Mật khẩu cũ" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+      <input id="newPassInput" type="password" required minlength="4" placeholder="Mật khẩu mới" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+      <button class="w-full rounded-xl bg-teal-500 py-2 text-sm font-bold text-slate-950">Lưu</button>
+    </form>
+  </div>
+
+  <script>
+    const DB_KEY='pk_ctv_db_v2', AUTH_KEY='pk_ctv_auth_v1', PASS_KEY='pk_ctv_pass_v1', USED_KEY='pk_ctv_used_v1';
+    const ACCOUNTS=[{user:'ctv',pass:'123456',name:'CTV'},{user:'admin2',pass:'123456',name:'Admin 2'}];
+    const PACKAGES=[
+      {id:'1h',label:'1 giờ',name:'Key 1 Giờ',price:500,prefix:'PK1H-',badge:'Test'},
+      {id:'1d',label:'1 ngày',name:'Key 1 Ngày',price:9480,prefix:'PK1D-',badge:'Hot'},
+      {id:'30d',label:'30 ngày',name:'Key 30 Ngày',price:236999,prefix:'PK30D-',badge:'VIP'}
+    ];
+    const usedSet=new Set(JSON.parse(localStorage.getItem(USED_KEY)||'[]'));
+    let state=JSON.parse(localStorage.getItem(DB_KEY)||'{"orders":[],"revenue":0,"soldCount":0}');
+    let selectedPkgId='1h', lastOrder=null, useStaticQr=false;
+    const $=id=>document.getElementById(id);
+    const vnd=n=>Number(n).toLocaleString('vi-VN')+'₫';
+
+    function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(window._t);window._t=setTimeout(()=>t.classList.add('hidden'),2200)}
+    function copyText(txt,msg){if(!txt)return;(navigator.clipboard?.writeText(txt)||Promise.reject()).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()});toast(msg)}
+    const getPass=acc=>(JSON.parse(localStorage.getItem(PASS_KEY)||'{}'))[acc.user]||acc.pass;
+    const resolvePkg=v=>{const s=String(v||'').toLowerCase();return s.includes('30')||s==='30d'?PACKAGES[2]:s.includes('ngày')||s==='1d'?PACKAGES[1]:PACKAGES[0]};
+    const genKey=prefix=>{let c='',g=0;do{c=prefix+[...Array(8)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');g++}while(usedSet.has(c)&&g<1e3);usedSet.add(c);localStorage.setItem(USED_KEY,JSON.stringify([...usedSet]));return c};
+
+    function checkAuth(){$('authOverlay').classList.toggle('hidden',!!localStorage.getItem(AUTH_KEY))}
+    $('loginForm').onsubmit=e=>{e.preventDefault();const u=$('loginUser').value.trim(),p=$('loginPass').value.trim(),acc=ACCOUNTS.find(a=>a.user===u&&getPass(a)===p);if(acc){localStorage.setItem(AUTH_KEY,JSON.stringify(acc));$('loginError').classList.add('hidden');checkAuth();toast('Chào '+acc.name)}else $('loginError').classList.remove('hidden')};
+    $('logoutBtn').onclick=()=>{localStorage.removeItem(AUTH_KEY);$('loginPass').value='';checkAuth();toast('Đã thoát')};
+    $('openPassModalBtn').onclick=()=>$('passModal').classList.replace('hidden','flex');
+    $('closePassModalBtn').onclick=()=>$('passModal').classList.replace('flex','hidden');
+    $('passForm').onsubmit=e=>{e.preventDefault();const s=JSON.parse(localStorage.getItem(AUTH_KEY)||'null'),acc=ACCOUNTS.find(a=>a.user===s?.user);if(!acc)return;if($('oldPassInput').value!==getPass(acc))return toast('Sai MK cũ');const m=JSON.parse(localStorage.getItem(PASS_KEY)||'{}');m[acc.user]=$('newPassInput').value;localStorage.setItem(PASS_KEY,JSON.stringify(m));$('passForm').reset();$('passModal').classList.replace('flex','hidden');toast('Đã đổi MK')};
+
+    function renderPricing(){const g=$('pricingGrid');g.innerHTML='';PACKAGES.forEach(p=>{const b=document.createElement('button');b.type='button';b.className=`text-left glass rounded-2xl p-4 border ${p.id===selectedPkgId?'border-teal-400 bg-teal-500/10':'border-slate-800'}`;b.innerHTML=`<div class="flex justify-between text-xs"><span class="text-teal-300 font-semibold">${p.badge}</span><span class="font-mono text-slate-400">${p.prefix}</span></div><div class="font-bold text-white mt-1">${p.name}</div><div class="text-xl font-extrabold text-teal-400">${vnd(p.price)}</div>`;b.onclick=()=>applyPkg(p.id,true);g.appendChild(b)})}
+    function applyPkg(id,sync){const p=PACKAGES.find(x=>x.id===id)||PACKAGES[0];selectedPkgId=p.id;$('packageInput').value=p.label;if(sync)$('prefixInput').value=p.prefix;renderPricing();syncOrder()}
+    function syncOrder(){const p=resolvePkg($('packageInput').value),qty=Math.max(1,Math.min(50,+$('qtyInput').value||1)),tot=p.price*qty,memo=`PK CTV ${p.id.toUpperCase()} x${qty}`;selectedPkgId=p.id;$('totalPrice').textContent=vnd(tot);$('qrAmountText').textContent=vnd(tot);$('qrMemoText').textContent=memo;$('qrImage').src=useStaticQr?'./qr-mb.jpg':`https://img.vietqr.io/image/MB-0827271149-compact2.png?amount=${tot}&addInfo=${encodeURIComponent(memo)}&accountName=LUONG%20MINH%20PHUC%20KHANG`}
+
+    function renderAll(){$('headerRevenue').textContent=vnd(state.revenue);$('statSold').textContent=state.soldCount;const q=$('searchOrderInput').value.trim().toLowerCase(),tb=$('orderTableBody');const rows=state.orders.filter(o=>!q||[o.buyer,o.pkgName,o.prefix,...o.keys].join(' ').toLowerCase().includes(q));tb.innerHTML=rows.length?rows.map(o=>`<tr><td class="py-2 pr-3 text-slate-400">${o.time}</td><td class="py-2 pr-3 text-white">${o.buyer}</td><td class="py-2 pr-3">${o.pkgName}</td><td class="py-2 pr-3 font-mono text-amber-300">${o.prefix}</td><td class="py-2 pr-3">${o.qty}</td><td class="py-2 pr-3 text-emerald-400 font-semibold">${vnd(o.total)}</td><td class="py-2 pr-3 font-mono text-teal-300">${o.keys[0]}${o.keys.length>1?` (+${o.keys.length-1})`:''}</td><td class="py-2 text-right"><button onclick="copyText(${JSON.stringify(o.keys.join('\n'))},'Đã copy key!')" class="rounded bg-slate-800 px-2 py-1 text-teal-300">Copy</button></td></tr>`).join(''):'<tr><td colspan="8" class="py-6 text-center text-slate-500">Chưa có đơn.</td></tr>'}
+
+    $('packageInput').oninput=()=>{renderPricing();syncOrder()};
+    $('qtyInput').oninput=syncOrder;
+    document.querySelectorAll('.pkg-chip').forEach(b=>b.onclick=()=>applyPkg(b.dataset.pkg,true));
+    document.querySelectorAll('.prefix-chip').forEach(b=>b.onclick=()=>{$('prefixInput').value=b.dataset.prefix;toast('Đã chọn '+b.dataset.prefix)});
+    $('toggleQrModeBtn').onclick=e=>{useStaticQr=!useStaticQr;e.target.textContent=useStaticQr?'VietQR':'Ảnh tĩnh';syncOrder()};
+    $('zoomQrBtn').onclick=()=>{$('qrModalImg').src=$('qrImage').src;$('qrModalMeta').textContent=`${$('qrAmountText').textContent} • ${$('qrMemoText').textContent}`;$('qrModal').classList.replace('hidden','flex')};
+    $('closeQrModalBtn').onclick=()=>$('qrModal').classList.replace('flex','hidden');
+
+    $('buyBtn').onclick=()=>{const p=resolvePkg($('packageInput').value),qty=Math.max(1,Math.min(50,+$('qtyInput').value||1)),prefix=$('prefixInput').value.trim()||p.prefix,keys=[...Array(qty)].map(()=>genKey(prefix)),tot=p.price*qty;lastOrder={time:new Date().toLocaleString('vi-VN'),buyer:$('buyerInput').value.trim()||'Khách lẻ',pkgName:p.name,prefix,qty,total:tot,keys};state.orders.unshift(lastOrder);state.revenue+=tot;state.soldCount+=qty;localStorage.setItem(DB_KEY,JSON.stringify(state));$('latestKeyBox').textContent=`${p.name} x${qty} (${vnd(tot)})\n`+keys.join('\n');renderAll();toast(Đã xuất ${qty} key!)};
+    $('copyLatestBtn').onclick=()=>lastOrder?copyText(lastOrder.keys.join('\n'),'Đã copy key!'):toast('Chưa có key!');
+    $('copyTemplateBtn').onclick=()=>lastOrder?copyText(Phúc Khang Shop\nKhách: ${lastOrder.buyer}\nGói: ${lastOrder.pkgName} x${lastOrder.qty}\nTổng: ${vnd(lastOrder.total)}\nKey:\n${lastOrder.keys.join('\n')},'Đã copy mẫu Zalo!'):toast('Chưa có đơn!');
+    $('searchOrderInput').oninput=renderAll;
+    $('exportJsonBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='phuckhang-ctv.json';a.click()};
+    $('clearHistoryBtn').onclick=()=>{if(!confirm('Xóa lịch sử?'))return;state={orders:[],revenue:0,soldCount:0};localStorage.setItem(DB_KEY,JSON.stringify(state));lastOrder=null;$('latestKeyBox').textContent='Chưa có đơn.';renderAll()};
+
+    checkAuth();renderPricing();syncOrder();renderAll();
+  </script>
+</body>
+</html>
